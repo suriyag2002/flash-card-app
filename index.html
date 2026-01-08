@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Linking Words Flashcards</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card-wrapper {
+            perspective: 1000px;
+            margin-bottom: 40px;
+            height: 350px;
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .word {
+            font-size: 3.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .hint {
+            font-size: 0.95em;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .meaning-label {
+            font-size: 0.9em;
+            opacity: 0.85;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .meaning {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .example-label {
+            font-size: 0.85em;
+            opacity: 0.8;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .example {
+            font-size: 1.05em;
+            font-style: italic;
+            opacity: 0.95;
+            line-height: 1.7;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            padding-top: 15px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-nav {
+            background-color: white;
+            color: #667eea;
+            min-width: 100px;
+        }
+
+        .btn-nav:hover {
+            background-color: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-flip {
+            background-color: #4CAF50;
+            color: white;
+            min-width: 100px;
+        }
+
+        .btn-flip:hover {
+            background-color: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-generate {
+            background-color: #ff6b6b;
+            color: white;
+            min-width: 200px;
+            padding: 15px 30px;
+            font-size: 1.05em;
+        }
+
+        .btn-generate:hover {
+            background-color: #ff5252;
+            transform: translateY(-2px);
+        }
+
+        .btn-generate.loading {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .counter {
+            text-align: center;
+            color: white;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status {
+            text-align: center;
+            color: white;
+            font-size: 1em;
+            height: 30px;
+            margin-top: 20px;
+        }
+
+        .status.loading {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .card-wrapper {
+                height: 300px;
+            }
+
+            .word {
+                font-size: 2.2em;
+            }
+
+            .meaning {
+                font-size: 1.15em;
+            }
+
+            .example {
+                font-size: 0.95em;
+            }
+
+            .controls {
+                gap: 10px;
+            }
+
+            button {
+                padding: 10px 16px;
+                font-size: 0.9em;
+                min-width: auto;
+            }
+
+            .btn-generate {
+                min-width: 150px;
+                padding: 12px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Linking Words</h1>
+            <p>Master English conjunctions & transitions</p>
+        </div>
+
+        <div class="counter">
+            <span id="cardCounter">Loading...</span>
+        </div>
+
+        <div class="card-wrapper">
+            <div class="card" id="flashcard">
+                <div class="card-front">
+                    <div class="word" id="cardWord">?</div>
+                    <div class="hint">Click to reveal meaning & example</div>
+                </div>
+                <div class="card-back">
+                    <div class="meaning-label">Meaning</div>
+                    <div class="meaning" id="cardMeaning"></div>
+                    <div class="example-label">Example</div>
+                    <div class="example" id="cardExample"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-nav" id="btnPrev">← Previous</button>
+            <button class="btn-flip" id="btnFlip">Flip</button>
+            <button class="btn-nav" id="btnNext">Next →</button>
+        </div>
+
+        <div class="controls">
+            <button class="btn-generate" id="btnGenerate">Generate 5 New Words</button>
+        </div>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let flashcards = [];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let isLoading = false;
+
+        const flashcardEl = document.getElementById('flashcard');
+        const cardWordEl = document.getElementById('cardWord');
+        const cardMeaningEl = document.getElementById('cardMeaning');
+        const cardExampleEl = document.getElementById('cardExample');
+        const cardCounterEl = document.getElementById('cardCounter');
+        const statusEl = document.getElementById('status');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const btnFlip = document.getElementById('btnFlip');
+        const btnGenerate = document.getElementById('btnGenerate');
+
+        async function loadFlashcards() {
+            try {
+                isLoading = true;
+                statusEl.textContent = '✨ Generating new words from AI...';
+                statusEl.classList.add('loading');
+                btnGenerate.classList.add('loading');
+                btnGenerate.disabled = true;
+
+                // Cache busting with timestamp
+                const timestamp = new Date().getTime();
+                const response = await fetch(`http://localhost:5000/api/flashcards?t=${timestamp}`);
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                flashcards = await response.json();
+
+                if (!Array.isArray(flashcards) || flashcards.length === 0) {
+                    throw new Error('No flashcards received from server');
+                }
+
+                // Validate each flashcard
+                for (let card of flashcards) {
+                    if (!card.word || !card.meaning || !card.example) {
+                        throw new Error('Invalid flashcard format');
+                    }
+                }
+
+                currentIndex = 0;
+                isFlipped = false;
+                updateDisplay();
+                statusEl.textContent = '✅ Words loaded successfully!';
+
+                setTimeout(() => {
+                    statusEl.textContent = '';
+                    statusEl.classList.remove('loading');
+                }, 2000);
+
+            } catch (error) {
+                statusEl.textContent = '❌ Error: ' + error.message;
+                statusEl.classList.remove('loading');
+                console.error('Error loading flashcards:', error);
+                flashcards = [];
+            } finally {
+                isLoading = false;
+                btnGenerate.classList.remove('loading');
+                btnGenerate.disabled = false;
+            }
+        }
+
+        function updateDisplay() {
+            if (flashcards.length === 0) {
+                cardWordEl.textContent = '?';
+                cardMeaningEl.textContent = '';
+                cardExampleEl.textContent = '';
+                cardCounterEl.textContent = 'No words loaded';
+                return;
+            }
+
+            const card = flashcards[currentIndex];
+            cardWordEl.textContent = card.word;
+            cardMeaningEl.textContent = card.meaning;
+            cardExampleEl.textContent = card.example;
+
+            cardCounterEl.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+
+            // Reset flip state when changing cards
+            if (isFlipped) {
+                flashcardEl.classList.remove('flipped');
+                isFlipped = false;
+            }
+
+            updateButtonStates();
+        }
+
+        function updateButtonStates() {
+            btnPrev.disabled = currentIndex === 0;
+            btnNext.disabled = currentIndex === flashcards.length - 1;
+        }
+
+        function flipCard() {
+            if (flashcards.length === 0 || isLoading) return;
+            isFlipped = !isFlipped;
+            flashcardEl.classList.toggle('flipped');
+        }
+
+        function prevCard() {
+            if (currentIndex > 0 && !isLoading) {
+                currentIndex--;
+                updateDisplay();
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1 && !isLoading) {
+                currentIndex++;
+                updateDisplay();
+            }
+        }
+
+        // Event listeners
+        btnFlip.addEventListener('click', flipCard);
+        btnPrev.addEventListener('click', prevCard);
+        btnNext.addEventListener('click', nextCard);
+        btnGenerate.addEventListener('click', loadFlashcards);
+        flashcardEl.addEventListener('click', flipCard);
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (isLoading) return;
+            if (e.key === 'ArrowLeft') prevCard();
+            if (e.key === 'ArrowRight') nextCard();
+            if (e.key === ' ') {
+                e.preventDefault();
+                flipCard();
+            }
+        });
+
+        // Load initial flashcards on page load
+        loadFlashcards();
+    </script>
+</body>
+</html>
