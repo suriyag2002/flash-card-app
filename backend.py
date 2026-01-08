@@ -9,7 +9,13 @@ from groq import Groq
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={
+    r"/api/*": {
+        "origins": [
+            "https://vishnupriya-flash-card-app.netlify.app"
+        ]
+    }
+})
 
 # ---- Health check route (IMPORTANT for Render) ----
 @app.route("/")
