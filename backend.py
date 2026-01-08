@@ -11,87 +11,88 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-groq_api_key = os.getenv('GROQ_API_KEY')
+# ---- Health check route (IMPORTANT for Render) ----
+@app.route("/")
+def health():
+    return "Flashcards API is running", 200
+
+
+# ---- Groq setup ----
+groq_api_key = os.getenv("GROQ_API_KEY")
 if not groq_api_key:
-    raise ValueError("GROQ_API_KEY not found in .env file")
+    raise ValueError("GROQ_API_KEY not found in environment variables")
 
 client = Groq(api_key=groq_api_key)
 
 generated_words = set()
 
 
-@app.route('/api/flashcards', methods=['GET'])
+@app.route("/api/flashcards", methods=["GET"])
 def get_flashcards():
     try:
-        import random
-        
-        # Exclude both common words and previously generated words
-        excluded_words = ["however", "moreover", "therefore", "meanwhile", "nevertheless", "furthermore", "additionally", "conversely", "hence", "thus", "consequently", "subsequently", "alternatively", "instead", "otherwise", "similarly", "likewise", "as a result", "in conclusion", "in summary"]
+        excluded_words = [
+            "however", "moreover", "therefore", "meanwhile", "nevertheless",
+            "furthermore", "additionally", "conversely", "hence", "thus",
+            "consequently", "subsequently", "alternatively", "instead",
+            "otherwise", "similarly", "likewise", "as a result",
+            "in conclusion", "in summary"
+        ]
+
         all_excluded = excluded_words + list(generated_words)
-        
-        prompt = f"""Generate exactly 5 English linking words (conjunctions, transitional words, connectives) that are ABSOLUTELY NOT in this list: {', '.join(all_excluded)}
 
-CRITICAL: Do NOT repeat any word from the excluded list above.
+        prompt = f"""
+Generate exactly 5 English linking words (conjunctions, transitional words, connectives)
+that are ABSOLUTELY NOT in this list:
+{', '.join(all_excluded)}
 
-Make them diverse - include contrast words, addition words, result words, time-related words, and conclusion words mixed together.
+CRITICAL:
+- Do NOT repeat any excluded word
+- Make them diverse (contrast, addition, result, time, conclusion)
+- Return ONLY valid JSON
+- No markdown, no backticks, no explanation
 
-Return ONLY valid JSON array with no markdown, no backticks, no explanation, no extra text. Example format:
+Format:
 [
-  {{"word": "although", "meaning": "introduces a contrasting idea", "example": "Although it was raining, we decided to go hiking."}},
-  {{"word": "also", "meaning": "adds additional information", "example": "She speaks French; also, she knows Spanish."}},
-  {{"word": "so", "meaning": "indicates a result or consequence", "example": "The road was icy, so the driver slowed down."}},
-  {{"word": "afterward", "meaning": "refers to a later time", "example": "We finished the meeting; afterward, we went for coffee."}},
-  {{"word": "to sum up", "meaning": "provides a concluding statement", "example": "To sum up, the project was a success."}}
+  {{"word":"although","meaning":"introduces contrast","example":"Although it was raining, we went out."}},
+  {{"word":"also","meaning":"adds information","example":"She is smart; also, she is kind."}},
+  {{"word":"so","meaning":"shows result","example":"It was late, so we left."}},
+  {{"word":"afterward","meaning":"refers to later time","example":"We ate dinner; afterward, we watched a movie."}},
+  {{"word":"to sum up","meaning":"gives a conclusion","example":"To sum up, the plan worked."}}
 ]
+"""
 
-Generate 5 BRAND NEW linking words NOW. Return ONLY the JSON array."""
-
-        message = client.chat.completions.create(
+        response = client.chat.completions.create(
             model="openai/gpt-oss-120b",
-            max_tokens=1500,
-            messages=[
-                {"role": "user", "content": prompt}
-            ]
+            messages=[{"role": "user", "content": prompt}],
+            max_completion_tokens=1500
         )
 
-        response_text = message.choices[0].message.content.strip()
-        print(f"Raw response: {response_text}")
-        
-        # Remove markdown code blocks if present
-        response_text = re.sub(r'```json\s*', '', response_text)
-        response_text = re.sub(r'```\s*', '', response_text)
-        response_text = response_text.strip()
+        raw = response.choices[0].message.content.strip()
+        print("RAW AI OUTPUT:\n", raw)
 
-        print(f"Cleaned response: {response_text}")
+        # Clean possible markdown
+        raw = re.sub(r"```json\s*", "", raw)
+        raw = re.sub(r"```\s*", "", raw).strip()
 
-        flashcards = json.loads(response_text)
+        flashcards = json.loads(raw)
 
         if not isinstance(flashcards, list) or len(flashcards) != 5:
-            print(f"Invalid format - got {len(flashcards)} items")
             return jsonify({"error": "Invalid response format"}), 500
 
         for card in flashcards:
-            if not all(key in card for key in ['word', 'meaning', 'example']):
-                print(f"Missing fields in card: {card}")
+            if not all(k in card for k in ("word", "meaning", "example")):
                 return jsonify({"error": "Missing required fields"}), 500
+            generated_words.add(card["word"].lower())
 
-        # Add these words to the generated set to avoid repetition
-        for card in flashcards:
-            generated_words.add(card['word'].lower())
-
-        print(f"Success! Returning {len(flashcards)} cards")
-        print(f"Total unique words generated so far: {len(generated_words)}")
         return jsonify(flashcards)
 
-    except json.JSONDecodeError as e:
-        print(f"JSON error: {str(e)}")
-        return jsonify({"error": f"JSON parsing error: {str(e)}"}), 500
     except Exception as e:
-        print(f"General error: {str(e)}")
         import traceback
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
 
-if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+# ---- Render-compatible run block ----
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
